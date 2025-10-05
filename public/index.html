@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AGENDADOR WHATSAPP AVANÇADO</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Bootstrap CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/fullcalendar/main.min.css" />
+
+
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+  <div id="basedetudo" class="container py-5">
+    <h1 class="text-3xl font-bold mb-5 text-center">AGENDADOR WHATSAPP AVANÇADO</h1>
+
+    <form id="form-agendamento" class="bg-white shadow p-4 rounded mb-6">
+
+      <!-- Linha 1: Sessão / Destino -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label for="sessao" class="form-label">Sessão</label>
+          <select id="sessao" name="sessao" class="form-select" required></select>
+        </div>
+        <div class="col-md-6">
+          <label for="destino" class="form-label">Destino (número com DDD)</label>
+          <input type="text" id="destino" name="destino" class="form-control"
+            placeholder="Ex: 5511999999999" pattern="\d{10,15}" title="Apenas números, 10 a 15 dígitos" />
+        </div>
+      </div>
+
+      <!-- Linha 2: Tipo / Categoria / Enviar em / X dias -->
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <label for="tipo-agendamento" class="form-label">Tipo de Agendamento</label>
+          <select id="tipo-agendamento" name="tipoAgendamento" class="form-select">
+            <option value="unico" selected>Enviar uma vez</option>
+            <option value="recorrente">Enviar a cada X dias</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="categoriaMensagem" class="form-label">Categoria da mensagem</label>
+          <select id="categoriaMensagem" name="categoriaMensagem" class="form-select">
+            <option value="">Nenhuma (mensagem fixa)</option>
+            <!-- categorias via JS -->
+          </select>
+        </div>
+        <div class="col-md-3" id="campo-enviarEm-container">
+          <label for="enviarEm" class="form-label">Enviar em (data e hora)</label>
+          <input type="datetime-local" id="enviarEm" name="enviarEm" class="form-control" required />
+        </div>
+        <div class="col-md-3" id="campo-intervalo-container" style="display: none;">
+          <label for="intervaloDias" class="form-label">Repetir a cada (dias)</label>
+          <input type="number" id="intervaloDias" name="intervaloDias" min="1" value="1" class="form-control" />
+        </div>
+      </div>
+
+      <!-- Linha 3: Grupos / Mensagem -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label for="grupos" class="form-label">Selecione grupos</label>
+          <div id="grupos-container" class="border rounded p-2 bg-gray-50" style="min-height: 150px; max-height: 300px; overflow-y: auto;"></div>
+        </div>
+        <div class="col-md-6">
+          <label for="mensagem" class="form-label">Mensagem</label>
+          <textarea id="mensagem" name="mensagem" rows="8" class="form-control" required></textarea>
+        </div>
+      </div>
+
+      <!-- Oculto -->
+      <input type="hidden" id="editarId" value="">
+
+      <!-- Botões -->
+      <div class="text-center">
+        <button type="submit" id="btnAgendar" class="btn btn-primary me-3">Agendar Mensagem</button>
+        <button type="button" id="btn-cancelar-edicao" style="display:none;" class="btn btn-secondary">Cancelar edição</button>
+      </div>
+    </form>
+    <div id="calendar"></div>
+    <h2 class="text-xl font-semibold mb-3">Agendamentos</h2>
+    <div class="table-responsive mb-4">
+      <table id="tabela-agendamentos" class="table table-striped table-bordered align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Sessão</th>
+            <th>Destino</th>
+            <th>Mensagem</th>
+            <th>Tipo</th>
+            <th>Enviar em</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="8">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+	
+
+    <div class="d-flex justify-content-between align-items-center mb-5">
+      <button id="btn-prev" class="btn btn-outline-secondary">Anterior</button>
+      <span id="pagina-atual" class="text-muted"></span>
+      <button id="btn-next" class="btn btn-outline-secondary">Próximo</button>
+    </div>
+
+    <h2 class="text-xl font-semibold mb-2">Logs do Sistema</h2>
+    <div id="logsContainer" class="logs-box border rounded p-2 mb-2 bg-white shadow-sm"></div>
+    <div id="logs" class="text-sm text-gray-600">Carregando logs...</div>
+
+    <!-- Modal -->
+    <div id="modalMensagem" class="modal fade" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Mensagem Completa</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <pre id="conteudoMensagem" class="mensagem-conteudo"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bootstrap JS Bundle (modal, etc.) -->
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="/vendor/fullcalendar/main.min.js"></script>
+	
+  <!-- Seu script -->
+  <script src="/script.js"></script>
+</body>
+</html>
